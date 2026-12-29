@@ -20,6 +20,7 @@ import { notifyAdminActivity } from './utils/notifyAdminActivity';
 import { getIndependenceDaySlides } from './utils/independenceDaySlides';
 import { DEFAULT_FOOTER_SETTINGS, normalizeFooterSettings } from './utils/footerSettings';
 import confetti from 'canvas-confetti';
+import PlannerPage from './pages/PlannerPage';
 
 const getNigeriaDateInfo = () => {
   const dateParts = new Intl.DateTimeFormat('en-GB', {
@@ -395,6 +396,7 @@ export default function App() {
   const isVendorRoute = location.pathname === '/vendor';
   const isFeedbackRoute = location.pathname === '/feedback';
   const isStoreRoute = location.pathname === '/shop' || location.pathname.startsWith('/shop/');
+  const isPlannerRoute = location.pathname === '/planner' || location.pathname.startsWith('/planner/');
   const isShopMenuActive = isStoreRoute;
 
   useEffect(() => {
@@ -2397,6 +2399,8 @@ export default function App() {
     { title: 'Thriving Parents', description: 'Find practical guidance and support for parents.', path: '/services/family', icon: 'fa-solid fa-people-roof', action: 'Explore service' },
     { title: 'Thriving Women', description: 'Explore mentoring and community for women.', path: '/services/marriage', icon: 'fa-solid fa-heart', action: 'Explore service' }
   ];
+
+  if (isPlannerRoute) return <PlannerPage />;
 
   return (
     <>

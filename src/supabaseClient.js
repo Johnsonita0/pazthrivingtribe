@@ -38,6 +38,7 @@ if (isValidSupabaseUrl(supabaseUrl)) {
       persistSession: true,
       detectSessionInUrl: true,
       autoRefreshToken: true,
+      flowType: 'pkce',
       storage: authStorage
     }
   })
@@ -63,6 +64,8 @@ if (isValidSupabaseUrl(supabaseUrl)) {
       getSession: async () => ({ data: { session: null } }),
       onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }),
       signInWithPassword: async () => ({ data: { session: null, user: null }, error: null }),
+      signUp: async () => ({ data: { session: null, user: null }, error: null }),
+      signInWithOAuth: async () => ({ data: { url: null }, error: null }),
       resetPasswordForEmail: async () => ({ data: {}, error: null }),
       updateUser: async () => ({ data: { user: null }, error: null }),
       signIn: async () => ({ data: null, error: null }),

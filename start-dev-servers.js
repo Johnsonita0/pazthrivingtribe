@@ -13,6 +13,8 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+let viteServer;
+let shuttingDown = false;
 
 console.log(`
 ╔════════════════════════════════════════════════════════════╗
@@ -22,7 +24,7 @@ console.log(`
 
 // Start API dev server
 console.log('▶ Starting API Development Server (port 3001)...');
-const apiServer = spawn('node', [path.join(__dirname, 'api-dev-server.js')], {
+const apiServer = spawn(process.execPath, [path.join(__dirname, 'api-dev-server.js')], {
   stdio: 'inherit',
   cwd: __dirname,
   shell: false
@@ -31,30 +33,45 @@ const apiServer = spawn('node', [path.join(__dirname, 'api-dev-server.js')], {
 // Wait a moment for API server to start, then start Vite
 setTimeout(() => {
   console.log('\n▶ Starting Vite Development Server (port 5173)...\n');
-  const viteCommand = process.platform === 'win32' ? 'npm.cmd' : 'npm';
-  const viteServer = spawn(viteCommand, ['run', 'dev:frontend'], {
+  viteServer = spawn(process.execPath, [path.join(__dirname, 'node_modules', 'vite', 'bin', 'vite.js')], {
     stdio: 'inherit',
     cwd: __dirname,
-    shell: process.platform === 'win32'
+    shell: false
   });
 
   viteServer.on('error', (error) => {
     console.error('Failed to start Vite server:', error);
+    shutdown();
+  });
+  viteServer.on('exit', (code, signal) => {
+    if (!shuttingDown) {
+      if (code !== 0) console.error(`Vite stopped unexpectedly (code ${code ?? 'unknown'}, signal ${signal || 'none'}).`);
+      shutdown();
+    }
   });
 }, 1000);
 
 apiServer.on('error', (error) => {
   console.error('Failed to start API server:', error);
+  shutdown();
 });
 
 apiServer.on('exit', (code, signal) => {
-  if (code !== 0)
-    console.error(`API server stopped unexpectedly (code ${code ?? 'unknown'}, signal ${signal || 'none'}).`);
+  if (!shuttingDown) {
+    if (code !== 0) console.error(`API server stopped unexpectedly (code ${code ?? 'unknown'}, signal ${signal || 'none'}).`);
+    shutdown();
+  }
 });
 
-// Handle graceful shutdown
-process.on('SIGINT', () => {
-  console.log('\n\nShutting down servers...');
-  apiServer.kill();
-  process.exit(0);
-});
+function shutdown() {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  clearTimeout(startTimer);
+  console.log('\n\nShutting down development servers...');
+  [viteServer, apiServer].forEach((child) => {
+    if (child && !child.killed) child.kill();
+  });
+}
+
+process.once('SIGINT', shutdown);
+process.once('SIGTERM', shutdown);

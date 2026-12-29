@@ -8,6 +8,7 @@
 import http from 'http';
 import url from 'url';
 import process from 'node:process';
+import { applyApiSecurityHeaders } from './server-handlers/lib/security.js';
 import adminAuthHandler from './server-handlers/admin-auth.js';
 import adminAccessHandler from './server-handlers/admin-access.js';
 import adminHealthHandler from './server-handlers/admin-health.js';
@@ -42,25 +43,56 @@ import productChatHandler from './server-handlers/product-chat.js';
 import vendorProductChatHandler from './server-handlers/vendor-product-chat.js';
 import resendInboundHandler from './server-handlers/resend-inbound.js';
 import appDownloadHandler from './server-handlers/app-download.js';
+import plannerDataHandler from '../backend/server-handlers/planner-data.js';
+import { fileURLToPath } from 'node:url';
+import { existsSync } from 'node:fs';
 
-try {
-  process.loadEnvFile?.('.env');
-} catch (error) {
-  // Local development can still use explicitly configured environment variables.
+const envFilePaths = [
+  '../backend/.env.local',
+  '../backend/.env',
+  '.env.local',
+  '.env'
+].map((fileName) => fileURLToPath(new URL(fileName, import.meta.url)))
+  .filter((filePath) => existsSync(filePath));
+if (typeof process.loadEnvFile === 'function') {
+  for (const envFilePath of envFilePaths) {
+    try {
+      process.loadEnvFile(envFilePath);
+    } catch (error) {
+      console.error(`Cannot load the local API environment file: ${error.message}`);
+      process.exit(1);
+    }
+  }
+} else if (envFilePaths.length) {
+  console.error('Cannot load backend environment files with this Node.js version.');
+  process.exit(1);
+}
+
+if (process.env.NODE_ENV !== 'production') {
+  const allowedOrigins = [
+    'https://pazthrivingtribe.org',
+    'https://www.pazthrivingtribe.org',
+    ...String(process.env.CORS_ALLOWED_ORIGINS || '').split(','),
+    'http://localhost:5173',
+    'http://localhost:5174'
+  ];
+  process.env.CORS_ALLOWED_ORIGINS = [...new Set(allowedOrigins.map((origin) => origin.trim()).filter(Boolean))].join(',');
 }
 
 const PORT = 3001;
+const MAX_REQUEST_BODY_BYTES = 1024 * 1024;
 
 const server = http.createServer((req, res) => {
-  // Enable CORS
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,DELETE,OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   res.setHeader('Content-Type', 'application/json');
+  const allowedOrigin = applyApiSecurityHeaders(req, res);
 
-  // Handle preflight requests
   if (req.method === 'OPTIONS') {
-    res.writeHead(200);
+    if (!allowedOrigin) {
+      res.writeHead(403);
+      res.end();
+      return;
+    }
+    res.writeHead(204);
     res.end();
     return;
   }
@@ -70,11 +102,22 @@ const server = http.createServer((req, res) => {
 
   // Parse body for POST requests
   let body = '';
+  let bodySize = 0;
+  let bodyTooLarge = false;
   req.on('data', chunk => {
+    if (bodyTooLarge) return;
+    bodySize += chunk.length;
+    if (bodySize > MAX_REQUEST_BODY_BYTES) {
+      bodyTooLarge = true;
+      res.writeHead(413, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'Request body is too large' }));
+      return;
+    }
     body += chunk.toString();
   });
 
   req.on('end', async () => {
+    if (bodyTooLarge) return;
     try {
       if (pathname === '/api/admin-update' && req.method === 'POST') {
         req.body = body;
@@ -96,6 +139,13 @@ const server = http.createServer((req, res) => {
 
       if (pathname === '/api/app-download') {
         await appDownloadHandler(req, res);
+        return;
+      }
+
+      if (pathname === '/api/planner-data') {
+        req.query = parsedUrl.query;
+        req.body = body;
+        await plannerDataHandler(req, res);
         return;
       }
 
@@ -341,6 +391,10 @@ const server = http.createServer((req, res) => {
     }
   });
 });
+
+server.requestTimeout = 30_000;
+server.headersTimeout = 10_000;
+server.keepAliveTimeout = 5_000;
 
 server.listen(PORT, () => {
   console.log(`

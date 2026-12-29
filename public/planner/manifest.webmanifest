@@ -1,0 +1,20 @@
+{
+  "id": "/planner/",
+  "name": "PAZ My Growth Planner",
+  "short_name": "My Growth",
+  "description": "A private space to reflect, set goals and grow year after year.",
+  "start_url": "/planner/",
+  "scope": "/planner/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fbfaf6",
+  "theme_color": "#143f32",
+  "icons": [
+    {
+      "src": "/planner/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
