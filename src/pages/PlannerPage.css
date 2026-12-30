@@ -63,12 +63,12 @@
 .planner-session-loading { display: grid; min-height: calc(100vh - 100px); place-items: center; color: var(--planner-muted); font-size: 13px; }
 .planner-intro { width: min(1120px, calc(100% - 48px)); min-height: calc(100vh - 130px); margin: 0 auto; display: flex; flex-direction: column; justify-content: center; padding: clamp(30px, 5vw, 70px) 0 28px; touch-action: pan-y; }
 .planner-intro-content { display: grid; grid-template-columns: minmax(0, .92fr) minmax(320px, 1.08fr); align-items: center; gap: clamp(28px, 7vw, 100px); flex: 1; }
-.planner-intro-copy { max-width: 470px; }
+.planner-intro-copy { max-width: 470px; margin: 0 auto; text-align: center; }
 .planner-intro-copy .planner-eyebrow { color: var(--planner-green); }
 .planner-intro-copy h1 { margin: 0; color: var(--planner-green-dark); font: 800 clamp(48px, 7vw, 78px)/1.04 'DM Sans', 'Segoe UI', sans-serif; letter-spacing: -.06em; }
 .planner-intro-copy h1 > span { color: var(--planner-gold); }
-.planner-intro-description { max-width: 440px; margin: 19px 0 0; color: #63746a; font-size: 15px; line-height: 1.85; }
-.planner-intro-save { display: flex; align-items: flex-start; gap: 9px; max-width: 420px; margin: 24px 0 0; padding: 13px 15px; border: 1px solid #dce8e0; border-radius: 10px; background: rgba(255,255,255,.76); color: var(--planner-green-dark); font-size: 11px; line-height: 1.65; }
+.planner-intro-description { max-width: 440px; margin: 19px auto 0; color: #63746a; font-size: 15px; line-height: 1.85; }
+.planner-intro-save { display: flex; align-items: center; justify-content: center; gap: 9px; max-width: 420px; margin: 24px auto 0; padding: 13px 15px; border: 1px solid #dce8e0; border-radius: 10px; background: rgba(255,255,255,.76); color: var(--planner-green-dark); font-size: 11px; line-height: 1.65; text-align: center; }
 .planner-intro-save > span { display: grid; flex: 0 0 18px; width: 18px; height: 18px; place-items: center; border-radius: 50%; background: #e5f1e5; color: var(--planner-green); font-size: 11px; font-weight: 800; }
 .planner-intro-illustration { display: grid; min-height: 310px; place-items: center; border: 1px solid rgba(40,93,70,.08); border-radius: 28px; background: radial-gradient(ellipse at center, #fff 0%, rgba(255,255,255,.5) 62%, rgba(255,255,255,0) 100%); }
 .planner-intro-art { display: block; width: min(100%, 470px); height: auto; overflow: visible; }

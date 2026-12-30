@@ -7,7 +7,6 @@ import './PlannerPage.css';
 const PLANNER_API_URL = (import.meta.env.VITE_PLANNER_API_URL || '').replace(/\/$/, '');
 const plannerApiUrl = `${PLANNER_API_URL}/api/planner-data`;
 const DEFAULT_PLAN_YEAR = new Date().getFullYear() + 1;
-const PLANNER_INTRO_KEY = 'paz-planner-intro-seen-v1';
 const EMPTY_PLANNER = {
   name: '',
   gender: '',
@@ -321,15 +320,7 @@ function PlannerWelcomeIntro({ onLogin }) {
 function PlannerPage() {
   const [session, setSession] = useState(null);
   const [authSessionReady, setAuthSessionReady] = useState(isSupabaseStub);
-  const [plannerIntroVisible, setPlannerIntroVisible] = useState(() => {
-    if (typeof window === 'undefined') return false;
-    try {
-      return window.localStorage.getItem(PLANNER_INTRO_KEY) !== 'true';
-    } catch (error) {
-      console.error('Planner intro preference could not be read.', error);
-      return true;
-    }
-  });
+  const [plannerIntroVisible, setPlannerIntroVisible] = useState(true);
   const [planner, setPlanner] = useState(EMPTY_PLANNER);
   const [selectedYear, setSelectedYear] = useState(DEFAULT_PLAN_YEAR);
   const [availableYears, setAvailableYears] = useState([]);
@@ -1290,20 +1281,11 @@ function PlannerPage() {
       {profileAvatarUrl && <img key={profileAvatarUrl} src={profileAvatarUrl} alt="" onError={(event) => { event.currentTarget.hidden = true; }} />}
     </span>
   );
-  const continuePastPlannerIntro = () => {
-    try {
-      window.localStorage.setItem(PLANNER_INTRO_KEY, 'true');
-    } catch (error) {
-      console.error('Planner intro preference could not be saved.', error);
-      setAuthNotice('Your browser could not remember this intro, but you can continue to your planner.');
-    }
-    setPlannerIntroVisible(false);
-  };
   const openPlannerLogin = () => {
     setAuthMode('login');
     setAuthError('');
     setAuthNotice('');
-    continuePastPlannerIntro();
+    setPlannerIntroVisible(false);
   };
 
   return (
@@ -1340,10 +1322,9 @@ function PlannerPage() {
 
       {!authSessionReady ? (
         <section className="planner-session-loading" role="status">Preparing your private planner…</section>
+      ) : plannerIntroVisible ? (
+        <PlannerWelcomeIntro onLogin={openPlannerLogin} />
       ) : !session ? (
-        plannerIntroVisible ? (
-          <PlannerWelcomeIntro onLogin={openPlannerLogin} />
-        ) : (
         <section className="planner-auth-layout">
           <div className="planner-auth-copy">
             <p className="planner-eyebrow">A LITTLE SPACE TO BECOME</p>
@@ -1366,15 +1347,15 @@ function PlannerPage() {
               <button type="submit" className="planner-primary-button" disabled={authBusy || isSupabaseStub}>{authBusy ? 'One moment…' : authMode === 'signup' ? 'Create my planner' : 'Sign in'}</button>
               {isSupabaseStub && <p className="planner-setup-note">Planner accounts need Supabase credentials configured by the site owner.</p>}
             </form>
-            <div className="planner-divider"><span>or continue with</span></div>
+            <div className="planner-divider"><span>or</span></div>
             <button type="button" className="planner-google-button" onClick={signInWithGoogle} disabled={authBusy}>
               <svg className="planner-google-icon" viewBox="0 0 48 48" aria-hidden="true">
-                <path fill="#4285F4" d="M43.611 20.083H42V20H24v8h11.303C33.583 32.367 29.245 36 24 36c-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z" />
-                <path fill="#34A853" d="M6.306 14.691l6.571 4.819C14.655 15.108 19.006 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.332 6.306 14.691z" />
-                <path fill="#FBBC05" d="M24 44c5.166 0 9.86-1.977 13.409-5.197l-6.19-5.238C29.211 35.091 26.715 36 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z" />
-                <path fill="#EA4335" d="M43.611 20.083H42V20H24v8h11.303c-.792 2.237-2.231 4.166-4.09 5.565l6.19 5.238C36.971 39.173 44 34 44 24c0-1.341-.138-2.65-.389-3.917z" />
+                <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.91 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z" />
+                <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.73 7.18l7.74 6c4.52-4.18 7.03-10.34 7.03-17.65Z" />
+                <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-3-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.64 0 20.2 0 24s.92 7.36 2.55 10.78l7.98-6.19Z" />
+                <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.92-5.8l-7.74-6c-2.13 1.43-4.86 2.27-8.18 2.27-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48Z" />
               </svg>
-              Continue with Google
+              Sign up or sign in with Google
             </button>
             <p className="planner-auth-switch">
               {authMode === 'signup' ? 'Already have a planner?' : 'New to the planner?'}{' '}
@@ -1386,7 +1367,6 @@ function PlannerPage() {
             {installHelp && <p className="planner-install-help">On iPhone or iPad: tap Share, then “Add to Home Screen”. On Android: open your browser menu and tap “Install app” or “Add to Home screen”.</p>}
           </div>
         </section>
-        )
       ) : lifeSuccessVisible ? (
         <div className="planner-dashboard planner-success-dashboard">
           <section className="planner-success-screen" aria-labelledby="planner-success-title">
