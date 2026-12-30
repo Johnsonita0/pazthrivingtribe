@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import AOS from 'aos';
+import 'aos/dist/aos.css';
 import { isSupabaseStub, supabase } from '../supabaseClient';
 import './PlannerPage.css';
 
 const PLANNER_API_URL = (import.meta.env.VITE_PLANNER_API_URL || '').replace(/\/$/, '');
 const plannerApiUrl = `${PLANNER_API_URL}/api/planner-data`;
 const DEFAULT_PLAN_YEAR = new Date().getFullYear() + 1;
+const PLANNER_INTRO_KEY = 'paz-planner-intro-seen-v1';
 const EMPTY_PLANNER = {
   name: '',
   gender: '',
@@ -171,8 +174,162 @@ function hasActionableGoal(planner) {
   return planner.goals.some((goal) => String(goal.goal ?? '').trim() && String(goal.action ?? '').trim());
 }
 
+const PLANNER_INTRO_SLIDES = [
+  {
+    id: 'life',
+    eyebrow: 'REFLECT',
+    title: 'My Life',
+    copy: 'Look back with honesty and gratitude. Reflect on the past year, recognize what matters, and choose a theme for the year ahead.',
+    artLabel: 'An open journal with reflection prompts'
+  },
+  {
+    id: 'year',
+    eyebrow: 'MAKE A PLAN',
+    title: 'Current Year',
+    copy: 'Turn what you learned into meaningful goals, practical next steps, and commitments for the year. Complete and save My Life to unlock this section.',
+    artLabel: 'A calendar with a goal checklist'
+  },
+  {
+    id: 'growth',
+    eyebrow: 'GROW WITH INTENTION',
+    title: 'My Growth',
+    copy: 'Choose the habits, skills, and character you want to develop, then set milestones to help you notice your progress. This opens after you set your Current Year goals.',
+    artLabel: 'A growing plant beside progress milestones'
+  }
+];
+
+function PlannerIntroIllustration({ slide }) {
+  return (
+    <svg className={`planner-intro-art planner-intro-art-${slide}`} viewBox="0 0 360 260" role="img" aria-label={PLANNER_INTRO_SLIDES.find((item) => item.id === slide)?.artLabel}>
+      <ellipse className="planner-intro-art-shadow" cx="180" cy="225" rx="116" ry="13" />
+      <circle className="planner-intro-art-orbit" cx="180" cy="127" r="91" />
+      {slide === 'life' && (
+        <>
+          <rect className="planner-intro-art-card planner-intro-float" x="91" y="53" width="178" height="149" rx="17" />
+          <path className="planner-intro-art-spine" d="M180 57v141" />
+          <path className="planner-intro-art-lines" d="M111 89h49m-49 13h42m-42 43h48m-48 13h40m43-69h47m-47 13h41m-41 43h46m-46 13h37" />
+          <path className="planner-intro-art-heart planner-intro-float" d="M180 127c-12-17-34 1 0 24 34-23 12-41 0-24Z" />
+          <circle className="planner-intro-art-sparkle planner-intro-sparkle-one" cx="72" cy="85" r="5" />
+          <circle className="planner-intro-art-sparkle planner-intro-sparkle-two" cx="286" cy="169" r="7" />
+          <path className="planner-intro-art-star" d="m277 56 4 9 10 1-8 7 2 10-8-5-9 5 3-10-8-7 10-1z" />
+        </>
+      )}
+      {slide === 'year' && (
+        <>
+          <rect className="planner-intro-art-calendar planner-intro-float" x="104" y="48" width="152" height="159" rx="16" />
+          <path className="planner-intro-art-calendar-top" d="M104 84h152" />
+          <path className="planner-intro-art-ring" d="M140 42v19m80-19v19" />
+          <text className="planner-intro-art-year" x="180" y="75" textAnchor="middle">YOUR YEAR</text>
+          <path className="planner-intro-art-checks" d="m126 111 5 5 9-10m12 7h69m-95 26 5 5 9-10m12 7h69m-95 26 5 5 9-10m12 7h48" />
+          <circle className="planner-intro-art-sparkle planner-intro-sparkle-one" cx="82" cy="154" r="6" />
+          <circle className="planner-intro-art-sparkle planner-intro-sparkle-two" cx="280" cy="90" r="5" />
+          <path className="planner-intro-art-star" d="m271 175 4 9 10 1-8 7 2 10-8-5-9 5 3-10-8-7 10-1z" />
+        </>
+      )}
+      {slide === 'growth' && (
+        <>
+          <path className="planner-intro-art-pot" d="M114 164h132l-14 43h-104z" />
+          <path className="planner-intro-art-stem" d="M180 166v-61" />
+          <path className="planner-intro-art-leaf planner-intro-leaf-left" d="M179 139c-31 1-46-15-43-42 25 1 42 14 43 42Z" />
+          <path className="planner-intro-art-leaf planner-intro-leaf-right" d="M181 119c1-31 17-46 44-43-1 25-14 42-44 43Z" />
+          <path className="planner-intro-art-vein" d="m143 103 32 31m40-49-30 31" />
+          <rect className="planner-intro-art-step planner-intro-step-one" x="80" y="178" width="19" height="30" rx="5" />
+          <rect className="planner-intro-art-step planner-intro-step-two" x="260" y="149" width="19" height="59" rx="5" />
+          <path className="planner-intro-art-progress" d="m84 162 45-23 34 8 57-54 54-20" />
+          <circle className="planner-intro-art-sparkle planner-intro-sparkle-one" cx="112" cy="73" r="5" />
+          <circle className="planner-intro-art-sparkle planner-intro-sparkle-two" cx="281" cy="121" r="7" />
+          <path className="planner-intro-art-star" d="m73 115 4 9 10 1-8 7 2 10-8-5-9 5 3-10-8-7 10-1z" />
+        </>
+      )}
+    </svg>
+  );
+}
+
+function PlannerWelcomeIntro({ onLogin }) {
+  const [activeIndex, setActiveIndex] = useState(0);
+  const pointerStart = useRef(null);
+  const slide = PLANNER_INTRO_SLIDES[activeIndex];
+  const goToSlide = (index) => setActiveIndex(Math.max(0, Math.min(index, PLANNER_INTRO_SLIDES.length - 1)));
+
+  useEffect(() => {
+    AOS.init({ duration: 650, easing: 'ease-out-cubic', once: false, offset: 0 });
+    return () => AOS.refresh();
+  }, []);
+
+  useEffect(() => {
+    AOS.refreshHard();
+  }, [activeIndex]);
+
+  const handlePointerDown = (event) => {
+    pointerStart.current = event.clientX;
+  };
+  const handlePointerUp = (event) => {
+    if (pointerStart.current === null) return;
+    const distance = event.clientX - pointerStart.current;
+    pointerStart.current = null;
+    if (distance < -48) goToSlide(activeIndex + 1);
+    if (distance > 48) goToSlide(activeIndex - 1);
+  };
+
+  return (
+    <section
+      className="planner-intro"
+      aria-label="Meet your planner"
+      onPointerDown={handlePointerDown}
+      onPointerUp={handlePointerUp}
+      onPointerCancel={() => { pointerStart.current = null; }}
+      onKeyDown={(event) => {
+        if (event.key === 'ArrowRight') goToSlide(activeIndex + 1);
+        if (event.key === 'ArrowLeft') goToSlide(activeIndex - 1);
+      }}
+    >
+      <div className="planner-intro-content" key={slide.id}>
+        <div className="planner-intro-copy">
+          <p className="planner-eyebrow" data-aos="fade-down">{slide.eyebrow}</p>
+          <h1 data-aos="fade-up" data-aos-delay="100">{slide.title}<span>.</span></h1>
+          <p className="planner-intro-description" data-aos="fade-up" data-aos-delay="200">{slide.copy}</p>
+          <p className="planner-intro-save" data-aos="fade-up" data-aos-delay="350"><span aria-hidden="true">✓</span> After you log in, your plan saves as you write. Come back anytime and continue where you left off.</p>
+        </div>
+        <div className="planner-intro-illustration" data-aos="zoom-in" data-aos-delay="200">
+          <PlannerIntroIllustration slide={slide.id} />
+        </div>
+      </div>
+      <div className="planner-intro-footer">
+        <div className="planner-intro-progress" aria-hidden="true" data-aos="fade-up" data-aos-delay="400">
+          {PLANNER_INTRO_SLIDES.map((item, index) => (
+            <span key={item.id} className={index === activeIndex ? 'is-active' : ''} />
+          ))}
+        </div>
+        <span className="planner-intro-swipe" aria-hidden="true" data-aos="fade-up" data-aos-delay="450">SWIPE TO EXPLORE <span>← →</span></span>
+        <div className="planner-intro-actions">
+          <button
+            type="button"
+            className="planner-intro-next"
+            data-aos="fade-up"
+            data-aos-delay="500"
+            onClick={() => activeIndex === PLANNER_INTRO_SLIDES.length - 1 ? onLogin() : goToSlide(activeIndex + 1)}
+            aria-label={activeIndex === PLANNER_INTRO_SLIDES.length - 1 ? 'Log in to your planner' : `Next — ${PLANNER_INTRO_SLIDES[activeIndex + 1].title}`}
+          >
+            {activeIndex === PLANNER_INTRO_SLIDES.length - 1 ? 'Login' : 'Next'}
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function PlannerPage() {
   const [session, setSession] = useState(null);
+  const [authSessionReady, setAuthSessionReady] = useState(isSupabaseStub);
+  const [plannerIntroVisible, setPlannerIntroVisible] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    try {
+      return window.localStorage.getItem(PLANNER_INTRO_KEY) !== 'true';
+    } catch (error) {
+      console.error('Planner intro preference could not be read.', error);
+      return true;
+    }
+  });
   const [planner, setPlanner] = useState(EMPTY_PLANNER);
   const [selectedYear, setSelectedYear] = useState(DEFAULT_PLAN_YEAR);
   const [availableYears, setAvailableYears] = useState([]);
@@ -303,14 +460,19 @@ function PlannerPage() {
       if (active) {
         setSession(nextSession);
         setDataReady(false);
+        setAuthSessionReady(true);
       }
     });
     supabase.auth.getSession().then(({ data, error }) => {
       if (!active) return;
       if (error) setAuthError(error.message);
       setSession(data?.session || null);
+      setAuthSessionReady(true);
     }).catch((error) => {
-      if (active) setAuthError(error?.message || 'Unable to check your sign-in status.');
+      if (active) {
+        setAuthError(error?.message || 'Unable to check your sign-in status.');
+        setAuthSessionReady(true);
+      }
     });
     return () => {
       active = false;
@@ -1128,6 +1290,21 @@ function PlannerPage() {
       {profileAvatarUrl && <img key={profileAvatarUrl} src={profileAvatarUrl} alt="" onError={(event) => { event.currentTarget.hidden = true; }} />}
     </span>
   );
+  const continuePastPlannerIntro = () => {
+    try {
+      window.localStorage.setItem(PLANNER_INTRO_KEY, 'true');
+    } catch (error) {
+      console.error('Planner intro preference could not be saved.', error);
+      setAuthNotice('Your browser could not remember this intro, but you can continue to your planner.');
+    }
+    setPlannerIntroVisible(false);
+  };
+  const openPlannerLogin = () => {
+    setAuthMode('login');
+    setAuthError('');
+    setAuthNotice('');
+    continuePastPlannerIntro();
+  };
 
   return (
     <main className="planner-app">
@@ -1161,7 +1338,12 @@ function PlannerPage() {
         </div>
       </header>
 
-      {!session ? (
+      {!authSessionReady ? (
+        <section className="planner-session-loading" role="status">Preparing your private planner…</section>
+      ) : !session ? (
+        plannerIntroVisible ? (
+          <PlannerWelcomeIntro onLogin={openPlannerLogin} />
+        ) : (
         <section className="planner-auth-layout">
           <div className="planner-auth-copy">
             <p className="planner-eyebrow">A LITTLE SPACE TO BECOME</p>
@@ -1175,10 +1357,6 @@ function PlannerPage() {
             <p className="planner-eyebrow">{authMode === 'signup' ? 'YOUR NEXT CHAPTER' : 'WELCOME BACK'}</p>
             <h2>{authMode === 'signup' ? 'Make this year yours.' : 'Pick up where you left off.'}</h2>
             <p className="planner-auth-subtitle">{authMode === 'signup' ? 'Create your account to start your personal plan.' : 'Sign in to open your saved plan.'}</p>
-            <button type="button" className="planner-google-button" onClick={signInWithGoogle} disabled={authBusy}>
-              <span className="planner-google-g">G</span> Continue with Google
-            </button>
-            <div className="planner-divider"><span>or use your email</span></div>
             <form onSubmit={submitAuth} className="planner-auth-form">
               {authMode === 'signup' && <label className="planner-field"><span>Your name</span><input autoComplete="name" value={authName} onChange={(event) => setAuthName(event.target.value)} placeholder="How should we call you?" required /></label>}
               <label className="planner-field"><span>Email address</span><input type="email" autoComplete="email" value={authEmail} onChange={(event) => setAuthEmail(event.target.value)} placeholder="you@example.com" required /></label>
@@ -1188,6 +1366,16 @@ function PlannerPage() {
               <button type="submit" className="planner-primary-button" disabled={authBusy || isSupabaseStub}>{authBusy ? 'One moment…' : authMode === 'signup' ? 'Create my planner' : 'Sign in'}</button>
               {isSupabaseStub && <p className="planner-setup-note">Planner accounts need Supabase credentials configured by the site owner.</p>}
             </form>
+            <div className="planner-divider"><span>or continue with</span></div>
+            <button type="button" className="planner-google-button" onClick={signInWithGoogle} disabled={authBusy}>
+              <svg className="planner-google-icon" viewBox="0 0 48 48" aria-hidden="true">
+                <path fill="#4285F4" d="M43.611 20.083H42V20H24v8h11.303C33.583 32.367 29.245 36 24 36c-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z" />
+                <path fill="#34A853" d="M6.306 14.691l6.571 4.819C14.655 15.108 19.006 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.332 6.306 14.691z" />
+                <path fill="#FBBC05" d="M24 44c5.166 0 9.86-1.977 13.409-5.197l-6.19-5.238C29.211 35.091 26.715 36 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z" />
+                <path fill="#EA4335" d="M43.611 20.083H42V20H24v8h11.303c-.792 2.237-2.231 4.166-4.09 5.565l6.19 5.238C36.971 39.173 44 34 44 24c0-1.341-.138-2.65-.389-3.917z" />
+              </svg>
+              Continue with Google
+            </button>
             <p className="planner-auth-switch">
               {authMode === 'signup' ? 'Already have a planner?' : 'New to the planner?'}{' '}
               <button type="button" onClick={() => { setAuthMode(authMode === 'signup' ? 'login' : 'signup'); setAuthError(''); setAuthNotice(''); }}>
@@ -1198,6 +1386,7 @@ function PlannerPage() {
             {installHelp && <p className="planner-install-help">On iPhone or iPad: tap Share, then “Add to Home Screen”. On Android: open your browser menu and tap “Install app” or “Add to Home screen”.</p>}
           </div>
         </section>
+        )
       ) : lifeSuccessVisible ? (
         <div className="planner-dashboard planner-success-dashboard">
           <section className="planner-success-screen" aria-labelledby="planner-success-title">
