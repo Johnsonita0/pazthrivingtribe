@@ -2400,7 +2400,7 @@ export default function App() {
     { title: 'Thriving Women', description: 'Explore mentoring and community for women.', path: '/services/marriage', icon: 'fa-solid fa-heart', action: 'Explore service' }
   ];
 
-  if (isPlannerRoute) return <PlannerPage />;
+  if (isPlannerRoute) return <><PlannerPage /><CustomerSupportChat /></>;
 
   return (
     <>
@@ -5589,7 +5589,7 @@ export default function App() {
           <Route path="/store/*" element={<Navigate to="/shop" replace />} />
           <Route path="/shop" element={<div className="public-website-container shop-page-shell" style={{ paddingTop: '72px' }}><ShopPage onOrderSubmitted={setShopOrders} paystackPublicKey={paystackPublicKey} storeProducts={storeProducts} storeBankAccount={storeBankAccount} isIndependenceDay={isIndependenceDay} independenceAnniversary={independenceAnniversary} isIndependencePreview={isIndependencePreview} /></div>} />
           <Route path="/shop/:productName" element={<div className="public-website-container shop-page-shell" style={{ paddingTop: '72px' }}><ShopPage onOrderSubmitted={setShopOrders} paystackPublicKey={paystackPublicKey} storeProducts={storeProducts} storeBankAccount={storeBankAccount} isIndependenceDay={isIndependenceDay} independenceAnniversary={independenceAnniversary} isIndependencePreview={isIndependencePreview} /></div>} />
-          <Route path="/vendor" element={<><VendorDashboard /><CustomerSupportChat /></>} />
+          <Route path="/vendor" element={<VendorDashboard />} />
           <Route path="/payment/callback" element={<PaystackCallbackPage />} />
           <Route path="/care-counseling" element={<CareCounselingPage />} />
           <Route path="/services/family" element={<ComingSoonPage title="Thriving Parents" description="Empowering parents with tools and wisdom" />} />
@@ -5827,7 +5827,7 @@ export default function App() {
           <HomeHelpModal services={homeHelpServices} />
         )}
 
-        {!isAdminRoute && !isVendorRoute && !isStoreRoute && location.pathname !== '/' && <CustomerSupportChat />}
+        {!isAdminRoute && <CustomerSupportChat />}
 
         {/* Contact Us Section */}
         {!isRegistrationRoute && !isAdminRoute && !isVendorRoute && !isFeedbackRoute && !isStoreRoute && (

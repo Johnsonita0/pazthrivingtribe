@@ -25,6 +25,7 @@ import activityNotificationHandler from '../server-handlers/activity-notificatio
 import testimonialSubmissionHandler from '../server-handlers/testimonial-submission.js';
 import generateProductDescriptionHandler from '../server-handlers/generate-product-description.js';
 import mentorShopOrderHandler from '../server-handlers/mentor-shop-order.js';
+import mentorChatHandler from '../server-handlers/mentor-chat.js';
 import productReleaseNotificationHandler from '../server-handlers/product-release-notification.js';
 import productMetricsHandler from '../server-handlers/product-metrics.js';
 import productRatingsHandler from '../server-handlers/product-ratings.js';
@@ -61,6 +62,7 @@ const handlers = {
   '/testimonial-submission': testimonialSubmissionHandler,
   '/generate-product-description': generateProductDescriptionHandler,
   '/mentor-shop-order': mentorShopOrderHandler,
+  '/mentor-chat': mentorChatHandler,
   '/currency-rates': currencyRatesHandler,
   '/fetch-meta': fetchMetaHandler,
   '/paystack-webhook': paystackWebhookHandler,

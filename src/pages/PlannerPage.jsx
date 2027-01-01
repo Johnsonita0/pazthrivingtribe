@@ -7,7 +7,7 @@ import './PlannerPage.css';
 
 const PLANNER_API_URL = (import.meta.env.VITE_PLANNER_API_URL || '').replace(/\/$/, '');
 const plannerApiUrl = `${PLANNER_API_URL}/api/planner-data`;
-const DEFAULT_PLAN_YEAR = new Date().getFullYear() + 1;
+const DEFAULT_PLAN_YEAR = new Date().getFullYear();
 const EMPTY_PLANNER = {
   name: '',
   gender: '',
@@ -491,7 +491,7 @@ function PlannerPage() {
           .sort((left, right) => right - left);
         if (active) {
           setAvailableYears(years);
-          if (years.length) setSelectedYear((current) => years.includes(current) ? current : years[0]);
+          if (years.length) setSelectedYear((current) => years.includes(current) ? current : DEFAULT_PLAN_YEAR);
         }
       } catch (error) {
         if (active) setAuthError(`Could not list your annual plans: ${error?.message || 'Please try again.'}`);
