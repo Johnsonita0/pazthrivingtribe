@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import AOS from 'aos';
 import 'aos/dist/aos.css';
+import { legalDocuments } from '../legalDocuments';
 import { isSupabaseStub, supabase } from '../supabaseClient';
 import './PlannerPage.css';
 
@@ -1363,6 +1364,7 @@ function PlannerPage() {
                 {authMode === 'signup' ? 'Sign in' : 'Create an account'}
               </button>
             </p>
+            <button type="button" className="planner-install-link planner-auth-privacy-link" onClick={() => setDialog({ type: 'privacy' })}>Privacy &amp; Data Use</button>
             <button type="button" className="planner-install-link" onClick={installApp}>＋ Add the planner to your phone</button>
             {installHelp && <p className="planner-install-help">On iPhone or iPad: tap Share, then “Add to Home Screen”. On Android: open your browser menu and tap “Install app” or “Add to Home screen”.</p>}
           </div>
@@ -1490,8 +1492,26 @@ function PlannerPage() {
       {!session && <p className="planner-footer">A PAZ THRIVING TRIBE RESOURCE <span>·</span> GROW WITH GRACE</p>}
       {dialog && (
         <div className="planner-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setDialog(null); }}>
-          <section className="planner-modal" role="dialog" aria-modal="true" aria-labelledby="planner-modal-title">
+          <section className={`planner-modal ${dialog.type === 'privacy' ? 'planner-privacy-modal' : ''}`} role="dialog" aria-modal="true" aria-labelledby="planner-modal-title">
             <button className="planner-modal-close" type="button" aria-label="Close dialog" onClick={() => setDialog(null)}>×</button>
+            {dialog.type === 'privacy' && (
+              <div className="planner-privacy-content">
+                <p className="planner-eyebrow">YOUR DATA, USED WITH CARE</p>
+                <h2 id="planner-modal-title">Privacy &amp; Data Use</h2>
+                <p>{legalDocuments.privacy.introduction}</p>
+                <section>
+                  <h3>Your planner information</h3>
+                  <p>Your name, gender, pronouns, reflections, annual plans, goals, milestone dates and progress statuses are stored with your account so the planner can save and restore your work.</p>
+                  <p>PAZ uses this information to provide the planner features. It is not sold. Please avoid adding details you would not want stored in an online account.</p>
+                </section>
+                {legalDocuments.privacy.sections.map((section) => (
+                  <section key={section.title}>
+                    <h3>{section.title}</h3>
+                    {section.paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+                  </section>
+                ))}
+              </div>
+            )}
             {dialog.type === 'newYear' && (
               <form onSubmit={startAnnualPlan}>
                 <p className="planner-eyebrow">A FRESH PAGE</p>
